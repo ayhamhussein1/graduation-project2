@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>{% block title %}Penetration Testing Toolkit{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="{{ url_for('web.dashboard') if session.get('account_id') else url_for('auth.login') }}">
+          <img class="brand-logo" src="{{ url_for('static', filename='logo.png') }}" alt="Penetration Testing Toolkit" width="32" height="32">
+          <span>Penetration Testing Toolkit<small>Local lab workspace</small></span>
+        </a>
+        {% if session.get('account_id') %}
+        <nav class="navigation" aria-label="Main navigation">
+          <a href="{{ url_for('web.dashboard') }}" {% if request.endpoint == 'web.dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+          <a href="{{ url_for('web.assessments') }}" {% if request.endpoint in ['web.assessments', 'web.assessment', 'web.add_target', 'web.submit_scan', 'web.assessment_results'] or request.blueprint == 'reports' %}aria-current="page"{% endif %}>Assessments</a>
+          <a href="{{ url_for('web.history') }}" {% if request.endpoint in ['web.history', 'web.scan_detail'] %}aria-current="page"{% endif %}>History</a>
+          <a href="{{ url_for('web.environment') }}" {% if request.endpoint == 'web.environment' %}aria-current="page"{% endif %}>Environment</a>
+        </nav>
+        <form class="session-actions" method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <span class="session-chip">
+            <span class="session-dot" aria-hidden="true"></span>
+            <span class="session-name">{{ session.get('username', 'Local account') }}</span>
+          </span>
+          <button class="button button-quiet" type="submit">Sign out</button>
+        </form>
+        {% else %}
+        <span class="badge badge-active">Local access</span>
+        {% endif %}
+      </div>
+    </header>
+    <main class="page" id="main-content" tabindex="-1">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="messages" aria-live="polite">
+          {% for category, message in messages %}
+          <div class="notice {% if category in ['error', 'danger'] %}notice-error{% elif category == 'success' %}notice-success{% else %}notice-info{% endif %}" role="{% if category in ['error', 'danger'] %}alert{% else %}status{% endif %}">{{ message }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+      <span>Penetration Testing Toolkit</span>
+      <span>Isolated lab use · Explicit target approval required</span>
+    </footer>
+  </body>
+</html>

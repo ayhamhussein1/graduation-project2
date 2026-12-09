@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} · Penetration Testing Toolkit{% endblock %}
+{% block content %}
+<section class="panel error-panel" aria-labelledby="error-title">
+  <p class="eyebrow">Request could not be completed · {{ code }}</p>
+  <h1 id="error-title">{{ title }}</h1>
+  <p class="lead">{{ message }}</p>
+  {% if session.get('account_id') %}
+  <a class="button button-primary" href="{{ url_for('web.dashboard') }}">Return to dashboard</a>
+  {% else %}
+  <a class="button button-primary" href="{{ url_for('auth.login') }}">Return to sign in</a>
+  {% endif %}
+</section>
+{% endblock %}

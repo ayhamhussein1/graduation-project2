@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% block title %}{{ assessment.name }} · Penetration Testing Toolkit{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('web.assessments') }}">← All assessments</a>
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">Assessment {{ assessment.id }}</p>
+    <h1>{{ assessment.name }}</h1>
+    <p class="muted">Created <time datetime="{{ assessment.created_at }}">{{ assessment.created_at|replace('T', ' ') }}</time></p>
+  </div>
+  <span class="badge badge-active">{{ targets|length }} target{{ '' if targets|length == 1 else 's' }}</span>
+</header>
+<section class="panel assessment-summary" aria-labelledby="scope-title">
+  <div>
+    <h2 id="scope-title">Defined scope</h2>
+    <p class="preserve-lines">{{ assessment.scope_description or 'No scope description recorded.' }}</p>
+  </div>
+  {% if assessment.description %}
+  <div>
+    <h3>Purpose</h3>
+    <p class="preserve-lines">{{ assessment.description }}</p>
+  </div>
+  {% endif %}
+</section>
+{% if builtin_lab %}
+<div class="notice notice-info">The built-in lab uses a temporary, isolated network namespace with its own 127.0.0.1. Web/network fixtures use TCP 18080 and closed 18081. When explicitly enabled, SSH fixtures use 18022 (known candidate) and 18023 (list exhaustion). Hydra tests only three generated synthetic candidates, one connection at a time, and stops on success; it provides no shell access. Host services and accounts are outside this lab.</div>
+{% endif %}
+<div class="content-grid scan-content">
+  <section class="panel" aria-labelledby="targets-title">
+    <div class="section-heading">
+      <h2 id="targets-title">Targets</h2>
+      <span class="badge badge-neutral">{{ targets|length }} recorded</span>
+    </div>
+    <p class="muted">Saving requires an exact allowlist match. Approval reflects the current allowlist and may change if authorization is revoked.</p>
+    {% if targets %}
+    <ul class="target-list">
+      {% for target in targets %}
+      <li class="target-card">
+        <div class="section-heading">
+          <h3>{{ target.label }}</h3>
+          {% if target.approved %}
+          <span class="badge badge-success">Allowlist match</span>
+          {% else %}
+          <span class="badge badge-warning">Not approved</span>
+          {% endif %}
+        </div>
+        <dl class="target-details">
+          <div><dt>Type</dt><dd><span class="badge badge-neutral">{{ target.kind|upper }}</span></dd></div>
+          <div><dt>Address</dt><dd><code>{{ target.address }}</code></dd></div>
+          <div><dt>Ports</dt><dd><code>{{ target.ports|join(', ') }}</code></dd></div>
+          {% if target.path %}<div><dt>Path</dt><dd><code>{{ target.path }}</code></dd></div>{% endif %}
+        </dl>
+        {% if target.scan_profiles %}
+        <form method="post" action="{{ url_for('web.submit_scan', id=assessment.id) }}" class="stack-form" data-scan-submit="true">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="response_mode" value="html">
+          <input type="hidden" name="request_key" value="{{ target.request_key }}">
+          <input type="hidden" name="target_id" value="{{ target.id }}">
+          <div class="field">
+            <label for="profile-{{ target.id }}">Fixed scan profile</label>
+            <select id="profile-{{ target.id }}" name="profile_name" aria-describedby="profile-hint-{{ target.id }}">
+              {% for profile in target.scan_profiles %}
+              <option value="{{ profile.name }}">{{ profile.name }} · {{ profile.timeout_seconds }} seconds maximum</option>
+              {% endfor %}
+            </select>
+            <small id="profile-hint-{{ target.id }}">The worker rechecks this exact target before execution. Profiles use fixed limits and allow no custom commands.</small>
+          </div>
+          <button type="submit" class="button button-primary">Start scan for {{ target.label }}</button>
+        </form>
+        {% elif target.approved and profiles_enabled %}
+        <p class="form-footnote">No enabled profile is compatible with this target's type, ports and exact path.</p>
+        {% elif not target.approved %}
+        <p class="form-footnote">Scanning is unavailable because this target does not match the current allowlist.</p>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-symbol" aria-hidden="true">◎</span>
+      <h3>No targets recorded</h3>
+      <p>Add a specific service from the isolated lab. Only targets matching the operator-managed allowlist can be saved.</p>
+    </div>
+    {% endif %}
+  </section>
+  <section class="panel" aria-labelledby="target-form-title">
+    <p class="eyebrow">Record an approved service</p>
+    <h2 id="target-form-title">Add target</h2>
+    <form method="post" action="{{ url_for('web.add_target', id=assessment.id) }}" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="label">Target label <span class="required-label">Required</span></label>
+        <input id="label" name="label" type="text" value="{{ request.form.get('label', '') }}" required>
+      </div>
+      <div class="field">
+        <label for="kind">Target type</label>
+        <select id="kind" name="kind">
+          <option value="network" {% if request.form.get('kind', 'network') == 'network' %}selected{% endif %}>Network service</option>
+          <option value="web" {% if request.form.get('kind') == 'web' %}selected{% endif %}>Web service</option>
+          <option value="ssh" {% if request.form.get('kind') == 'ssh' %}selected{% endif %}>SSH service</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="address">Address <span class="required-label">Required</span></label>
+        <input id="address" name="address" type="text" value="{{ request.form.get('address', '') }}" autocomplete="off" spellcheck="false" required aria-describedby="address-hint">
+        <small id="address-hint">Use a literal IP for network or SSH targets. For web targets, enter the complete HTTP or HTTPS URL with a literal IP and exact path. Hostnames and address ranges are not supported.</small>
+      </div>
+      <div class="field">
+        <label for="ports">Ports <span class="required-label">Required</span></label>
+        <input id="ports" name="ports" type="text" value="{{ request.form.get('ports', '') }}" autocomplete="off" required aria-describedby="ports-hint">
+        <small id="ports-hint">Enter specific port numbers, separated by commas. The ports must match the service in the approved lab scope.</small>
+      </div>
+      <div class="notice notice-info compact-notice">Adding a target does not run a scan or change the allowlist.</div>
+      <button class="button button-primary button-full" type="submit">Save target</button>
+    </form>
+  </section>
+</div>
+{% if not profiles_enabled %}
+<div class="availability-note">
+  <span class="badge badge-neutral">Scans unavailable</span>
+  <p>No scan profiles are enabled. The operator must configure an explicitly approved, isolated lab before tool execution is offered.</p>
+</div>
+{% endif %}
+<section class="panel scan-output-panel" aria-labelledby="assessment-history-title">
+  <div class="section-heading">
+    <h2 id="assessment-history-title">Scan history</h2>
+    <a class="text-link" href="{{ url_for('web.history', assessment_id=assessment.id) }}">View all</a>
+  </div>
+  {% if scans %}
+  <ul class="record-list">
+    {% for scan in scans %}
+    <li>
+      <a class="record-link" href="{{ url_for('web.scan_detail', id=scan.id) }}">
+        <span>
+          <strong>Scan {{ scan.id }} · {{ scan.tool_name }}</strong>
+          <small>{{ scan.queued_at|replace('T', ' ') }}</small>
+          <span class="record-description">Execution: {{ scan.status|replace('_', ' ') }} · Conclusion: {{ scan.result.conclusion|replace('_', ' ') if scan.result else 'No conclusion stored' }}</span>
+        </span>
+        <span class="record-meta-badges">
+          <span class="badge {% if scan.status == 'completed' %}badge-success{% elif scan.status in ['queued', 'running'] %}badge-active{% elif scan.status == 'failed' %}badge-danger{% else %}badge-warning{% endif %}">{{ scan.status|replace('_', ' ') }}</span>
+          <span class="record-arrow" aria-hidden="true">→</span>
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="form-footnote">Showing the 10 most recent records for this assessment. Execution state and security conclusion are separate.</p>
+  {% else %}
+  <div class="empty-state">
+    <h3>No scans recorded</h3>
+    <p>Only submitted execution records will appear here. Saving an assessment or target does not run a scan.</p>
+  </div>
+  {% endif %}
+</section>
+<div class="two-column action-panels-grid">
+  <section class="panel scan-output-panel" aria-labelledby="assessment-results-title">
+    <div class="section-heading">
+      <h2 id="assessment-results-title">Results review</h2>
+      <a class="button button-secondary" href="{{ url_for('web.assessment_results', id=assessment.id) }}">Review findings and observations</a>
+    </div>
+    <p class="muted">Compare saved evidence, filter reported items and inspect every source. Review uses 50 scans per page; grouping never removes source records.</p>
+  </section>
+  <section class="panel scan-output-panel" aria-labelledby="assessment-reports-title">
+    <div class="section-heading">
+      <h2 id="assessment-reports-title">Reports</h2>
+      <a class="button button-secondary" href="{{ url_for('reports.assessment_reports', id=assessment.id) }}">Select scans / view reports</a>
+    </div>
+    <p class="muted">Combine completed or stopped scans from this assessment into a saved evidence snapshot. Protected HTML and PDF downloads are available.</p>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Environment · Penetration Testing Toolkit{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">Read-only diagnostics</p>
+    <h1>Environment</h1>
+    <p class="lead">Check the local runtime and tool availability.</p>
+  </div>
+  <span class="badge badge-neutral">No scans performed by this diagnostic page.</span>
+</header>
+<div class="notice notice-info">Availability does not establish scan readiness. Real execution requires the approved isolated lab and passing integration checks.</div>
+{% if adapter_errors %}
+<div class="notice notice-error scan-notice" role="alert">
+  <strong>Configured profile errors</strong>
+  <ul>
+    {% for name, message in adapter_errors.items() %}
+    <li>{{ name }}: {{ message }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+<div class="two-column environment-grid">
+  <section class="panel" aria-labelledby="runtime-title">
+    <h2 id="runtime-title">Application runtime</h2>
+    <dl class="detail-list">
+      <div><dt>Python</dt><dd><code>{{ diagnostics.python }}</code></dd></div>
+      <div><dt>Platform</dt><dd>{{ diagnostics.platform }}</dd></div>
+      <div><dt>Approved target entries</dt><dd><span class="badge {% if allowed_count > 0 %}badge-success{% else %}badge-warning{% endif %}">{{ allowed_count }}</span></dd></div>
+    </dl>
+    {% if allowed_count == 0 %}
+    <p class="muted">The allowlist is empty. No target is authorized for scanning.</p>
+    {% endif %}
+  </section>
+  <section class="panel" aria-labelledby="tools-title">
+    <h2 id="tools-title">Security tools</h2>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Detected security tools and versions</caption>
+        <thead>
+          <tr>
+            <th scope="col">Tool</th>
+            <th scope="col">Availability</th>
+            <th scope="col">Version</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for name, tool in diagnostics.tools.items() %}
+          <tr>
+            <th scope="row">{{ name }}</th>
+            <td>{% if tool.available %}<span class="badge badge-success">Found</span>{% else %}<span class="badge badge-warning">Unavailable</span>{% endif %}</td>
+            <td>{{ tool.version or 'Not verified' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3">No tool diagnostics available.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="form-footnote">These checks do not test connectivity, execute scans or install tools.</p>
+  </section>
+  <section class="panel" aria-labelledby="packages-title">
+    <h2 id="packages-title">Python packages</h2>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Installed application package versions</caption>
+        <thead>
+          <tr>
+            <th scope="col">Package</th>
+            <th scope="col">Version</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for name, version in diagnostics.packages.items() %}
+          <tr>
+            <th scope="row">{{ name }}</th>
+            <td><code>{{ version }}</code></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="2">No package diagnostics available.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel panel-tinted" aria-labelledby="readiness-title">
+    <p class="eyebrow">Execution configuration</p>
+    <h2 id="readiness-title">Enabled fixed profiles</h2>
+    {% if enabled_profiles %}
+    <p>{{ enabled_profiles|join(', ') }}</p>
+    <p>Submissions are saved before delivery to the background worker. A running local Redis broker and worker are required for execution.</p>
+    {% else %}
+    <p>No scan profiles are enabled. Explicit lab setup is required before a scan can be submitted.</p>
+    {% endif %}
+    {% if builtin_lab %}
+    <p>The built-in lab creates a temporary, isolated network namespace with its own loopback address. It is configured to open TCP 18080 and leave TCP 18081 closed. Scan results report the states actually observed.</p>
+    <p>The namespace's 127.0.0.1 is separate from the host's loopback services.</p>
+    {% endif %}
+    <p>The target deployment environment is Kali Linux. Exact allowlist approval and verified isolation remain required. HTML and PDF report snapshots are available for saved terminal scans, with protected preview and verified downloads.</p>
+    <a class="text-link" href="{{ url_for('web.assessments') }}">Review assessment scope →</a>
+  </section>
+</div>
+{% endblock %}

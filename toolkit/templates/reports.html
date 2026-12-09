@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}Reports · Penetration Testing Toolkit{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('web.assessment', id=assessment.id) }}">← Assessment</a>
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">Saved evidence snapshots</p>
+    <h1>Reports</h1>
+    <p class="lead">{{ assessment.name }}</p>
+  </div>
+  <span class="badge badge-info">HTML and PDF available</span>
+</header>
+<section class="panel" aria-labelledby="report-select-title">
+  <h2 id="report-select-title">Select execution records</h2>
+  <p class="muted">Choose 1–{{ max_scans }} completed or stopped scans from this assessment. Failed, cancelled and partial runs retain their limitations. Running and queued scans are excluded.</p>
+  {% if scans.items %}
+  <form method="post" action="{{ url_for('reports.assessment_reports', id=assessment.id, page=scans.page) }}" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Terminal scans available for a new report snapshot</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="table-check-col">Select</th>
+            <th scope="col">Scan / tool</th>
+            <th scope="col">Execution</th>
+            <th scope="col">Conclusion</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for scan in scans.items %}
+          <tr>
+            <td class="table-check-col"><input type="checkbox" id="report-scan-{{ scan.id }}" name="scan_ids" value="{{ scan.id }}"></td>
+            <th scope="row">
+              <label for="report-scan-{{ scan.id }}">Scan {{ scan.id }} · {{ scan.tool_name }}</label>
+              <span class="table-sub">{{ scan.queued_at|replace('T', ' ') }}</span>
+            </th>
+            <td>
+              <span class="badge {% if scan.status == 'completed' %}badge-success{% elif scan.status == 'failed' %}badge-danger{% else %}badge-warning{% endif %}">{{ scan.status|replace('_', ' ') }}</span>
+            </td>
+            <td>
+              {% if scan.result %}
+              <span class="badge {% if scan.result.conclusion == 'detected' %}badge-danger{% elif scan.result.conclusion == 'not_detected' %}badge-info{% elif scan.result.conclusion == 'inconclusive' %}badge-warning{% else %}badge-neutral{% endif %}">{{ scan.result.conclusion|replace('_', ' ') }}</span>
+              {% if scan.result.partial %}<br><span class="badge badge-warning">Partial evidence</span>{% endif %}
+              {% else %}
+              <span class="badge badge-neutral">No conclusion stored</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="field">
+      <label for="report-format">Report format</label>
+      <select id="report-format" name="report_format">
+        <option value="html" {% if request.form.get('report_format', 'html') != 'pdf' %}selected{% endif %}>HTML · offline document</option>
+        <option value="pdf" {% if request.form.get('report_format') == 'pdf' %}selected{% endif %}>PDF · printable document</option>
+      </select>
+      <small>Both formats preserve the selected evidence and its execution limitations in an immutable snapshot.</small>
+    </div>
+    <button type="submit" class="button button-primary">Create report</button>
+    <p class="form-footnote">Selections apply to this page. Creating a report reads saved evidence and never starts a scan.</p>
+  </form>
+  {% else %}
+  <div class="empty-state">
+    <h3>No eligible scans on this page</h3>
+    <p>A report needs at least one saved execution that has ended. Empty or unfinished assessments cannot produce a security report.</p>
+  </div>
+  {% endif %}
+  {% if scans.pages > 1 %}
+  <nav class="pagination-bar" aria-label="Scan selection pages">
+    {% if scans.has_prev %}<a class="button button-secondary" href="{{ url_for('reports.assessment_reports', id=assessment.id, page=scans.prev_num) }}">Previous</a>{% endif %}
+    <span class="muted">Page {{ scans.page }} of {{ scans.pages }}</span>
+    {% if scans.has_next %}<a class="button button-secondary" href="{{ url_for('reports.assessment_reports', id=assessment.id, page=scans.next_num) }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+<section class="panel scan-output-panel" aria-labelledby="saved-reports-title">
+  <div class="section-heading">
+    <h2 id="saved-reports-title">Saved reports</h2>
+    <span class="badge badge-neutral">{{ saved_reports|length }} saved</span>
+  </div>
+  {% if saved_reports %}
+  <ul class="record-list">
+    {% for report in saved_reports %}
+    <li>
+      <a class="record-link" href="{{ url_for('reports.report_detail', id=report.id) }}">
+        <span>
+          <strong>Report {{ report.id }} · {{ report.format|upper }}</strong>
+          <small>{{ report.created_at|replace('T', ' ') }}</small>
+          <span class="record-description">{{ report.snapshot.get('counts', {}).get('scans', 'Unrecorded') }} selected scans · Snapshot version {{ report.snapshot_version }}</span>
+        </span>
+        <span class="record-meta-badges">
+          <span class="badge {% if report.format == 'pdf' %}badge-info{% else %}badge-active{% endif %}">{{ report.format|upper }}</span>
+          <span class="record-arrow" aria-hidden="true">→</span>
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No reports have been created for this assessment.</p>
+  {% endif %}
+</section>
+{% endblock %}

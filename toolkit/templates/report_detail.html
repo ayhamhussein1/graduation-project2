@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Report {{ report.id }} · Penetration Testing Toolkit{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <a class="back-link" href="{{ url_for('reports.assessment_reports', id=report.assessment_id) }}">← Assessment reports</a>
+  <a class="button button-primary" href="{{ url_for('reports.download_report', id=report.id) }}">Download {{ report.format|upper }}</a>
+</div>
+<p class="notice notice-info">Saved {{ report.format|upper }} report · Snapshot version {{ report.snapshot_version }}. This page previews its saved evidence. Download the verified artifact for the original document layout.</p>
+{% include 'report_content.html' %}
+<p class="form-footnote">{{ report.format|upper }} artifact SHA-256: <code>{{ report.content_sha256 }}</code></p>
+{% endblock %}

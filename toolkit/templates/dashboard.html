@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard · Penetration Testing Toolkit{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">Workspace overview</p>
+    <h1>Dashboard</h1>
+    <p class="lead">Define the scope. Keep a clear record of your work.</p>
+  </div>
+  <a class="button button-primary" href="{{ url_for('web.assessments') }}#new-assessment">Create assessment <span aria-hidden="true">↗</span></a>
+</header>
+<div class="stats-grid" aria-label="Workspace totals">
+  <section class="stat-card">
+    <h2>Assessments</h2>
+    <p class="stat-number">{{ counts.assessments }}</p>
+    <p>Saved assessment workspaces</p>
+  </section>
+  <section class="stat-card">
+    <h2>Targets</h2>
+    <p class="stat-number">{{ counts.targets }}</p>
+    <p>Recorded lab services</p>
+  </section>
+  <section class="stat-card">
+    <h2>Scans</h2>
+    <p class="stat-number">{{ counts.scans }}</p>
+    <p>Stored execution records</p>
+  </section>
+</div>
+<div class="content-grid">
+  <section class="panel" aria-labelledby="recent-title">
+    <div class="section-heading">
+      <h2 id="recent-title">Recent assessments</h2>
+      <a class="text-link" href="{{ url_for('web.assessments') }}">View all</a>
+    </div>
+    {% if recent_assessments %}
+    <ul class="record-list">
+      {% for item in recent_assessments %}
+      <li>
+        <a class="record-link" href="{{ url_for('web.assessment', id=item.id) }}">
+          <span>
+            <strong>{{ item.name }}</strong>
+            <small>Created <time datetime="{{ item.created_at }}">{{ item.created_at|replace('T', ' ') }}</time></small>
+          </span>
+          <span class="record-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-symbol" aria-hidden="true">＋</span>
+      <h3>Your first assessment starts here</h3>
+      <p>Create an assessment to document its purpose, scope and lab targets. No scans have been performed by creating this workspace.</p>
+      <a class="button button-secondary" href="{{ url_for('web.assessments') }}#new-assessment">Create an assessment</a>
+    </div>
+    {% endif %}
+  </section>
+  <aside class="panel panel-tinted" aria-labelledby="scope-title">
+    <p class="eyebrow">Scope comes first</p>
+    <h2 id="scope-title">Explicit approval for every target</h2>
+    <p>A target must match the operator-managed allowlist before it can be saved. Approval must cover the exact service and is checked again when displayed.</p>
+    <p>Private addresses do not provide authorization. Keep all testing inside the approved, isolated lab.</p>
+    <a class="text-link" href="{{ url_for('web.environment') }}">Review environment →</a>
+  </aside>
+</div>
+<section class="planned-section" aria-labelledby="planned-title">
+  <div class="section-heading">
+    <h2 id="planned-title">Workspace capabilities</h2>
+    <a class="text-link" href="{{ url_for('web.environment') }}">Review configuration</a>
+  </div>
+  <div class="two-column">
+    <article class="planned-card">
+      <div class="section-heading">
+        <h3>Scans</h3>
+        {% if enabled_profiles %}
+        <span class="badge badge-success">{{ enabled_profiles|length }} enabled</span>
+        {% else %}
+        <span class="badge badge-neutral">Unconfigured</span>
+        {% endif %}
+      </div>
+      {% if enabled_profiles %}
+      <p>Enabled fixed profiles: {{ enabled_profiles|join(', ') }}. Start a scan from an assessment containing a compatible, approved lab target.</p>
+      {% else %}
+      <p>No scan profiles are enabled. Scanning requires explicit lab configuration; private addresses alone do not authorize testing.</p>
+      {% endif %}
+      <p><a class="text-link" href="{{ url_for('web.history') }}">View saved scan history →</a></p>
+    </article>
+    <article class="planned-card">
+      <div class="section-heading">
+        <h3>Reports</h3>
+        <span class="badge badge-info">HTML &amp; PDF</span>
+      </div>
+      <p>Select completed or stopped scans within an assessment to create a saved HTML or PDF evidence snapshot. Protected preview and verified downloads are available.</p>
+      <p><a class="text-link" href="{{ url_for('web.assessments') }}">Choose an assessment →</a></p>
+    </article>
+  </div>
+  {% if adapter_errors %}
+  <div class="notice notice-error scan-notice" role="alert">
+    <strong>Some configured profiles are unavailable.</strong>
+    <ul>
+      {% for name, message in adapter_errors.items() %}
+      <li>{{ name }}: {{ message }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

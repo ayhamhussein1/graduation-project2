@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Assessments · Penetration Testing Toolkit{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">Organize your work</p>
+    <h1>Assessments</h1>
+    <p class="lead">A defined purpose and scope for each lab exercise.</p>
+  </div>
+  <span class="badge badge-active">{{ assessments|length }} saved</span>
+</header>
+<div class="content-grid">
+  <section class="panel" aria-labelledby="assessments-title">
+    <div class="section-heading">
+      <h2 id="assessments-title">Your assessments</h2>
+    </div>
+    {% if assessments %}
+    <ul class="record-list">
+      {% for item in assessments %}
+      <li>
+        <a class="record-link" href="{{ url_for('web.assessment', id=item.id) }}">
+          <span>
+            <strong>{{ item.name }}</strong>
+            <small>Created <time datetime="{{ item.created_at }}">{{ item.created_at|replace('T', ' ') }}</time></small>
+            {% if item.description %}<span class="record-description">{{ item.description }}</span>{% endif %}
+          </span>
+          <span class="record-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-symbol" aria-hidden="true">＋</span>
+      <h3>No assessments yet</h3>
+      <p>Use the form to create an assessment. Its scope should describe the isolated lab and the purpose of the exercise.</p>
+    </div>
+    {% endif %}
+  </section>
+  <section class="panel" id="new-assessment" aria-labelledby="create-title">
+    <p class="eyebrow">New workspace</p>
+    <h2 id="create-title">Create an assessment</h2>
+    <form method="post" action="{{ url_for('web.assessments') }}" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="name">Assessment name <span class="required-label">Required</span></label>
+        <input id="name" name="name" type="text" value="{{ request.form.get('name', '') }}" required>
+      </div>
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3" aria-describedby="description-hint">{{ request.form.get('description', '') }}</textarea>
+        <small id="description-hint">Describe the purpose and intended outcome.</small>
+      </div>
+      <div class="field">
+        <label for="scope_description">Scope description <span class="required-label">Required</span></label>
+        <textarea id="scope_description" name="scope_description" rows="4" aria-describedby="scope-hint" required>{{ request.form.get('scope_description', '') }}</textarea>
+        <small id="scope-hint">Document the isolated lab, authorized services and boundaries. This description does not grant target approval.</small>
+      </div>
+      <button class="button button-primary button-full" type="submit">Create assessment</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block title %}Results review · {{ assessment.name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('web.assessment', id=assessment.id) }}">← Assessment</a>
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">Saved evidence · Assessment {{ assessment.id }}</p>
+    <h1>Results review</h1>
+    <p class="lead">{{ assessment.name }}</p>
+  </div>
+  <span class="badge badge-active">Read-only review</span>
+</header>
+<div class="notice notice-info">
+  {% if scans.total %}Evidence from scans {{ scans.first }}–{{ scans.last }} of {{ scans.total }} in chronological order. Page {{ scans.page }} of {{ scans.pages }}.{% else %}No scans recorded for this assessment.{% endif %}
+  Grouping and filters apply only to the 50-scan page shown here. Counts are not unique totals for the entire assessment. Reported findings are not automatically confirmed vulnerabilities, and observations are kept separate.
+</div>
+<section class="panel scan-output-panel" aria-labelledby="results-filters-title">
+  <h2 id="results-filters-title">Filter this page's evidence</h2>
+  <form method="get" action="{{ url_for('web.assessment_results', id=assessment.id) }}" class="results-filters">
+    <input type="hidden" name="page" value="{{ scans.page }}">
+    <div class="field">
+      <label for="result-tool">Tool</label>
+      <select id="result-tool" name="tool">
+        <option value="">All tools</option>
+        {% for tool in tools %}
+        <option value="{{ tool }}" {% if filters.tool == tool %}selected{% endif %}>{{ tool }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="result-severity">Severity</label>
+      <select id="result-severity" name="severity">
+        <option value="">All severities</option>
+        {% for severity in severities %}
+        <option value="{{ severity }}" {% if filters.severity == severity %}selected{% endif %}>{{ severity }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="result-kind">Evidence type</label>
+      <select id="result-kind" name="kind">
+        <option value="">Findings and observations</option>
+        <option value="finding" {% if filters.kind == 'finding' %}selected{% endif %}>Reported findings</option>
+        <option value="observation" {% if filters.kind == 'observation' %}selected{% endif %}>Observations</option>
+      </select>
+    </div>
+    <div class="field results-search">
+      <label for="result-query">Text search</label>
+      <input id="result-query" name="q" type="search" maxlength="160" value="{{ filters.q }}" aria-describedby="result-search-hint">
+      <small id="result-search-hint">Plain text in item details and source evidence, up to 160 characters.</small>
+    </div>
+    <div class="results-filter-actions">
+      <button class="button button-primary" type="submit">Apply filters</button>
+      <a class="button button-secondary" href="{{ url_for('web.assessment_results', id=assessment.id, page=scans.page) }}">Clear filters</a>
+    </div>
+  </form>
+</section>
+<section class="stats-grid results-counts" aria-label="Current page counts before filters">
+  <article class="stat-card">
+    <h2>Reported finding groups</h2>
+    <p class="stat-number">{{ review.counts.findings }}</p>
+    <p>Current page, before filters</p>
+  </article>
+  <article class="stat-card">
+    <h2>Observation groups</h2>
+    <p class="stat-number">{{ review.counts.observations }}</p>
+    <p>Current page, before filters</p>
+  </article>
+  <article class="stat-card">
+    <h2>Source occurrences</h2>
+    <p class="stat-number">{{ review.counts.occurrences }}</p>
+    <p>Preserved within those groups</p>
+  </article>
+</section>
+<p class="muted results-count-label">Showing {{ groups|length }} of {{ review.groups|length }} evidence groups on this page. Matching groups retain all of their source occurrences.</p>
+{% if not scans.total %}
+<section class="panel empty-state">
+  <h2>No evidence to review</h2>
+  <p>Saved executions will appear here. An empty assessment establishes no security conclusion.</p>
+</section>
+{% elif not groups %}
+<section class="panel empty-state">
+  <h2>{% if review.groups %}No results match these filters{% else %}No interpreted evidence groups on this page{% endif %}</h2>
+  <p>Review the selected execution records and their limitations below. An absence of displayed findings does not establish a secure target.</p>
+</section>
+{% endif %}
+{% for kind, heading in [('finding', 'Reported findings'), ('observation', 'Observations')] %}
+{% set selected = groups|selectattr('kind', 'equalto', kind)|list %}
+{% if selected %}
+<section class="results-section" aria-labelledby="{{ kind }}-groups-title">
+  <h2 id="{{ kind }}-groups-title">{{ heading }}</h2>
+  {% if kind == 'observation' %}<p class="muted">Inventory, service properties and bounded non-detection remain observations.</p>{% endif %}
+  {% for group in selected %}
+  {% set sev = (group.severity or 'unknown')|lower %}
+  <article class="panel result-group" id="result-{{ group.id }}" data-result-kind="{{ kind }}">
+    <div class="section-heading">
+      <h3>{{ group.title }}</h3>
+      <span class="badge {% if sev == 'critical' %}badge-sev-critical{% elif sev == 'high' %}badge-sev-high{% elif sev == 'medium' %}badge-sev-medium{% elif sev == 'low' %}badge-sev-low{% elif sev in ['informational', 'info'] %}badge-sev-informational{% else %}badge-sev-unknown{% endif %}">{{ group.severity }}</span>
+    </div>
+    <p class="muted">{{ group.tool_name }} · {{ group.category }} · {{ group.occurrence_count }} source occurrence{% if group.occurrence_count != 1 %}s{% endif %}</p>
+    <dl class="detail-list">
+      <div><dt>Target</dt><dd><code>{{ group.target }}</code>{% if group.target_scope.ports %} · Ports {{ group.target_scope.ports|join(', ') }}{% endif %}</dd></div>
+      <div><dt>Location</dt><dd><code>{{ group.location }}</code></dd></div>
+      <div><dt>Severity basis</dt><dd class="preserve-lines">{{ group.severity_basis }}</dd></div>
+      <div><dt>Confidence</dt><dd>{{ group.confidence }}</dd></div>
+      <div><dt>Verification</dt><dd>{{ group.verification_status }}</dd></div>
+      <div><dt>Recommendation</dt><dd class="preserve-lines">{{ group.recommendation or 'No recommendation recorded.' }}</dd></div>
+      {% if group.references %}<div><dt>References</dt><dd><ul>{% for reference in group.references %}<li class="preserve-lines">{{ reference }}</li>{% endfor %}</ul></dd></div>{% endif %}
+    </dl>
+    <div class="result-sources">
+      {% for source in group.sources %}
+      <details class="result-source">
+        <summary>
+          <span>Scan {{ source.scan_id }} · {{ source.tool_version or 'Version not recorded' }} · {{ source.execution_status|replace('_', ' ') }}</span>
+          {% if source.partial %}<span class="badge badge-warning">Partial evidence</span>{% endif %}
+          {% if source.synthetic %}<span class="badge badge-warning">Synthetic test evidence</span>{% endif %}
+        </summary>
+        <p><a class="text-link" href="{{ url_for('web.scan_detail', id=source.scan_id) }}">Open source scan {{ source.scan_id }} →</a></p>
+        <dl class="detail-list">
+          <div><dt>Source identifier</dt><dd><code>{{ source.source_id }}</code></dd></div>
+          <div><dt>Observed time</dt><dd>{{ source.observed_at or 'Not recorded' }}</dd></div>
+          <div><dt>Tool version</dt><dd>{{ source.tool_version or 'Not recorded' }}</dd></div>
+          {% if source.scan_tool_version and source.scan_tool_version != source.tool_version %}<div><dt>Recorded scan tool version</dt><dd>{{ source.scan_tool_version }} · Differs from this source's version</dd></div>{% endif %}
+          <div><dt>Parser version</dt><dd>{{ source.parse_version or 'Not recorded' }}</dd></div>
+          <div><dt>Execution state</dt><dd>{{ source.execution_status|replace('_', ' ') }}</dd></div>
+          <div><dt>Security conclusion</dt><dd>{{ source.conclusion|replace('_', ' ') if source.conclusion else 'No stored conclusion' }}</dd></div>
+          <div><dt>Conclusion basis</dt><dd class="preserve-lines">{{ source.conclusion_basis or 'Not recorded' }}</dd></div>
+          {% if source.source_identifiers %}<div><dt>Additional source IDs</dt><dd class="preserve-lines">{{ source.source_identifiers|join('\n') }}</dd></div>{% endif %}
+          {% if source.provenance.get('sha256') %}<div><dt>Output SHA-256</dt><dd><code>{{ source.provenance.sha256 }}</code></dd></div>{% endif %}
+          {% if source.provenance.get('format') %}<div><dt>Output format</dt><dd>{{ source.provenance.format }}</dd></div>{% endif %}
+          {% if 'redacted' in source.provenance %}<div><dt>Source redacted</dt><dd>{{ 'Yes' if source.provenance.redacted else 'No' }}</dd></div>{% endif %}
+        </dl>
+        {% if source.partial or source.execution_status != 'completed' %}<p class="notice notice-warning scan-notice">This source is incomplete or did not complete execution. Its evidence cannot establish a clean target.</p>{% endif %}
+        <pre class="scan-log" tabindex="0" aria-label="Evidence from scan {{ source.scan_id }}">{{ source.evidence }}</pre>
+      </details>
+      {% endfor %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+{% endfor %}
+{% if review.unavailable_scans %}
+<section class="panel scan-output-panel" aria-labelledby="unavailable-title">
+  <div class="section-heading">
+    <h2 id="unavailable-title">Execution and evidence limitations</h2>
+    <span class="badge badge-warning">{{ review.unavailable_scans|length }} scan{{ '' if review.unavailable_scans|length == 1 else 's' }}</span>
+  </div>
+  <p class="muted">These notes remain visible when filters hide groups. No missing, failed or partial execution is treated as a clean result.</p>
+  <ul class="target-list">
+    {% for item in review.unavailable_scans %}
+    <li class="target-card">
+      <h3><a class="text-link" href="{{ url_for('web.scan_detail', id=item.scan_id) }}">Scan {{ item.scan_id }} · {{ item.tool_name }}</a></h3>
+      <p class="muted">Execution: {{ item.execution_status|replace('_', ' ') }} · Conclusion: {{ item.conclusion|replace('_', ' ') if item.conclusion else 'No stored conclusion' }}{% if item.partial %} · Partial evidence{% endif %}</p>
+      <ul>
+        {% for reason in item.reasons %}
+        <li>{{ reason }}</li>
+        {% endfor %}
+      </ul>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if scans.items %}
+<details class="panel scan-output-panel panel-collapsible">
+  <summary>Selected execution records ({{ scans.items|length }})</summary>
+  <div class="table-wrap">
+    <table>
+      <caption class="sr-only">All executions on this results page, regardless of filters</caption>
+      <thead>
+        <tr>
+          <th scope="col">Scan</th>
+          <th scope="col">Tool</th>
+          <th scope="col">Execution</th>
+          <th scope="col">Conclusion</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for scan in scans.items %}
+        <tr>
+          <th scope="row"><a class="text-link" href="{{ url_for('web.scan_detail', id=scan.id) }}">Scan {{ scan.id }}</a></th>
+          <td>{{ scan.tool_name }} · {{ scan.tool_version or 'Version not recorded' }}</td>
+          <td>
+            <span class="badge {% if scan.status == 'completed' %}badge-success{% elif scan.status in ['queued', 'running'] %}badge-active{% elif scan.status == 'failed' %}badge-danger{% else %}badge-warning{% endif %}">{{ scan.status|replace('_', ' ') }}</span>
+          </td>
+          <td>{{ scan.result.conclusion|replace('_', ' ') if scan.result else 'No stored conclusion' }}{% if scan.result and scan.result.partial %} · Partial{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+{% endif %}
+{% if scans.pages > 1 %}
+<nav class="results-pagination" aria-label="Results scan pages">
+  {% if links.previous %}<a class="button button-secondary" href="{{ links.previous }}">Previous 50 scans</a>{% endif %}
+  <span>Page {{ scans.page }} of {{ scans.pages }} · {{ scans.total }} total scans</span>
+  {% if links.next %}<a class="button button-secondary" href="{{ links.next }}">Next scans</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}
