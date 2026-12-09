@@ -1,0 +1,12 @@
+Versioned database snapshots for the local Flask application.
+
+Use the project virtual environment:
+    python -m flask --app toolkit db upgrade
+
+0001 introduces local accounts, assessments and recorded targets.
+0002 adds execution records, result evidence, report snapshots and report membership.
+
+Migrations use Alembic operations, never current model create_all(). Existing records
+must survive upgrades. Run tests/test_database.py when changing models/migrations.
+Back up an actual local database before intentionally downgrading; downgrade removes
+the tables introduced by that revision. Ordinary startup does not reset the database.
