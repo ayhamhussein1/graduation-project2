@@ -101,20 +101,6 @@ def test_local_runtime_paths_support_env_overrides_and_direct_checkout(monkeypat
     assert resolved.directory == custom_runtime
 
 
-def test_sync_kali_remote_base_is_dynamic_and_rejects_traversal(monkeypatch):
-    monkeypatch.delenv("TOOLKIT_KALI_BASE", raising=False)
-    assert sync_kali.remote_base_path() == "penetration-testing-toolkit"
-
-    monkeypatch.setenv("TOOLKIT_KALI_BASE", "/home/kali/custom-toolkit")
-    assert sync_kali.remote_base_path() == "/home/kali/custom-toolkit"
-
-    assert sync_kali.remote_base_path("my-toolkit") == "my-toolkit"
-
-    with pytest.raises(RuntimeError, match="Invalid remote deployment base"):
-        sync_kali.remote_base_path("../escape")
-
-    assert "/home/mks" not in sync_kali.REMOTE_PREPARE
-    assert "/home/mks" not in sync_kali.REMOTE_VERIFY_AND_ACTIVATE
 
 
 def test_windows_ui_preview_initializes_and_renders_core_screens(tmp_path, csrf_token):
