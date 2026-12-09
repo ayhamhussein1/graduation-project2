@@ -1,0 +1,5 @@
+[
+  {"source":"SYNTHETIC_TEST_ONLY","case":"process_success","exit_code":0,"complete":true,"conclusion":"not_tested"},
+  {"source":"SYNTHETIC_TEST_ONLY","case":"connection_failure","exit_code":1,"complete":false,"conclusion":"inconclusive"},
+  {"source":"SYNTHETIC_TEST_ONLY","case":"truncated_output","exit_code":null,"complete":false,"conclusion":"inconclusive"}
+]

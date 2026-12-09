@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<!-- SYNTHETIC TEST ONLY. Manually authored parser fixture, never a real scan result. -->
+<nmaprun scanner="nmap" version="7.94SVN" start="1790553600">
+  <scaninfo type="connect" protocol="tcp" numservices="2" services="18080-18081"/>
+  <host starttime="1790553600" endtime="1790553601">
+    <status state="up" reason="user-set"/>
+    <address addr="127.0.0.1" addrtype="ipv4"/>
+    <ports>
+      <extraports state="closed" count="1"><extrareasons reason="conn-refused" count="1" proto="tcp" ports="18081"/></extraports>
+      <port protocol="tcp" portid="18080">
+        <state state="open" reason="syn-ack"/>
+        <service name="http" product="SYNTHETIC TEST HTTP" version="0.TEST" method="probed" conf="10"/>
+      </port>
+    </ports>
+  </host>
+  <runstats><finished time="1790553601" exit="success"/><hosts up="1" down="0" total="1"/></runstats>
+</nmaprun>

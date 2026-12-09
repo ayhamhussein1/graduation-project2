@@ -1,0 +1,1 @@
+SYNTHETIC TEST FIXTURE, NOT ACTUAL TOOL OUTPUT: cannot access configured executable.
