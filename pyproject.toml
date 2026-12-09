@@ -1,0 +1,20 @@
+[project]
+name = "penetration-testing-toolkit"
+version = "0.1.0"
+description = "Local orchestration for explicitly authorized isolated laboratory assessments"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+  "live: requires explicit opt-in and an approved isolated lab",
+  "broker: requires an actual local Redis and Linux Celery worker",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

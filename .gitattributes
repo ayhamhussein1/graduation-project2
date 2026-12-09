@@ -1,0 +1,5 @@
+# Retain actual evidence bytes and recorded SHA-256 values across Windows/Linux.
+# Whitespace in exported artifacts is part of the captured output, not source style.
+docs/evidence/** -text whitespace=-blank-at-eol,-blank-at-eof
+# Preserve upstream license notices verbatim, including their original whitespace.
+docs/licenses/** -text whitespace=-blank-at-eol,-blank-at-eof
