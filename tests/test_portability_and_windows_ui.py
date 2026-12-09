@@ -17,7 +17,7 @@ import pytest
 
 import run_windows_ui
 from scripts import local_runtime as runtime
-from scripts import sync_kali
+
 from toolkit.config import PROJECT_ROOT, instance_directory
 
 
